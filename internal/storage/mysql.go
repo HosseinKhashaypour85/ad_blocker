@@ -40,6 +40,11 @@ func Initialize(ctx context.Context, db *sql.DB) error {
 			reason VARCHAR(500) NOT NULL DEFAULT '',
 			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+		`CREATE TABLE IF NOT EXISTS protected_senders (
+			sender VARCHAR(64) NOT NULL PRIMARY KEY,
+			reason VARCHAR(500) NOT NULL DEFAULT '',
+			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 	}
 	for _, query := range queries {
 		if _, err := db.ExecContext(ctx, query); err != nil {
