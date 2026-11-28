@@ -11,6 +11,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [totp, setTotp] = useState<string[]>(["", "", "", "", "", ""]);
+  const [setupSecret, setSetupSecret] = useState("");
+  const [setupLoading, setSetupLoading] = useState(false);
   const [rememberSession, setRememberSession] = useState(false);
   const [loading, setLoading] = useState(false);
   const totpRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -50,7 +52,11 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim()) {
-      showToast("Ú©Ù„ÛŒØ¯ Ù…Ø¯ÛŒØ± Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯.", "error");
+      showToast("کلید مدیر را وارد کنید.", "error");
+      return;
+    }
+    if (totp.join("").length !== 6) {
+      showToast("Enter the 6-digit Google Authenticator code.", "error");
       return;
     }
     setLoading(true);
@@ -58,16 +64,40 @@ export default function LoginPage() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: password, totp: totp.join("") }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || "ورود ناموفق بود.");
+      showToast("ورود موفق بود.", "success");
+      router.replace("/");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "ورود ناموفق بود.", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTotpSetup = async () => {
+    if (!password.trim()) {
+      showToast("Enter the admin API key first.", "error");
+      return;
+    }
+    setSetupLoading(true);
+    setSetupSecret("");
+    try {
+      const response = await fetch("/api/auth/totp-setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ apiKey: password }),
       });
       const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.error || "ÙˆØ±ÙˆØ¯ Ù†Ø§Ù…ÙˆÙÙ‚ Ø¨ÙˆØ¯.");
-      showToast("ÙˆØ±ÙˆØ¯ Ù…ÙˆÙÙ‚ Ø¨ÙˆØ¯.", "success");
-      router.replace("/");
+      if (!response.ok) throw new Error(payload?.error || "Could not prepare authenticator setup.");
+      setSetupSecret(payload.secret);
+      showToast("Add this setup key to Google Authenticator.", "success");
     } catch (error) {
-      showToast(error instanceof Error ? error.message : "ÙˆØ±ÙˆØ¯ Ù†Ø§Ù…ÙˆÙÙ‚ Ø¨ÙˆØ¯.", "error");
+      showToast(error instanceof Error ? error.message : "Could not prepare authenticator setup.", "error");
     } finally {
-      setLoading(false);
+      setSetupLoading(false);
     }
   };
 
@@ -77,12 +107,12 @@ export default function LoginPage() {
       <div className="w-full border-b border-outline-variant/35 bg-surface-container-lowest/85 backdrop-blur-sm px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 text-on-surface font-medium">
           <span className="w-2 h-2 rounded-full bg-secondary" />
-          <span>ÙˆØ¶Ø¹ÛŒØª Ø§ØªØµØ§Ù„: Ø´Ø¨Ú©Ù‡ Ø§Ù…Ù† Ù…Ø®Ø§Ø¨Ø±Ø§ØªÛŒ (Ø§ÛŒØ²ÙˆÙ„Ù‡ NBN)</span>
+          <span>وضعیت اتصال: شبکه امن مخابراتی (ایزوله NBN)</span>
         </div>
         <div className="flex items-center gap-4 text-on-surface-variant font-mono" dir="ltr">
           <span className="flex items-center gap-1.5 text-secondary font-sans font-semibold">
             <span className="material-symbols-outlined text-[15px]">lock</span>
-            Ù¾Ø±ÙˆØªÚ©Ù„ Ø§Ù…Ù† TLS 1.3
+            پروتکل امن TLS 1.3
           </span>
           <span className="text-outline-variant">|</span>
           <span>NODE: TEH-CORE-04</span>
@@ -100,13 +130,13 @@ export default function LoginPage() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-extrabold text-on-surface">Ù¾ÛŒØ§Ù…â€ŒØ¨Ø§Ù†</h1>
+              <h1 className="text-2xl font-extrabold text-on-surface">پیام‌بان</h1>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container">
-                Ù…Ø¯ÛŒØ±ÛŒØª Û´.Û²
+                مدیریت ۴.۲
               </span>
             </div>
             <p className="text-sm text-on-surface-variant mt-1">
-              Ú©Ù†Ø³ÙˆÙ„ Ù¾Ø§ÛŒØ´ Ù…ØªÙ…Ø±Ú©Ø² Ù¾ÛŒØ§Ù…Ú©â€ŒÙ‡Ø§ÛŒ ØªØ¨Ù„ÛŒØºØ§ØªÛŒ Ú©Ø´ÙˆØ±
+              کنسول پایش متمرکز پیامک‌های تبلیغاتی کشور
             </p>
           </div>
 
@@ -116,9 +146,9 @@ export default function LoginPage() {
               warning
             </span>
             <p className="text-xs leading-5 text-amber-900">
-              <strong className="font-bold">Ù‡Ø´Ø¯Ø§Ø± Ù¾Ø§ÛŒØ´ Ø§Ù…Ù†ÛŒØªÛŒ:</strong> ØªÙ…Ø§Ù…ÛŒ
-              ØªØ±Ø§Ú©Ù†Ø´â€ŒÙ‡Ø§ØŒ Ø¯ÙØ¹Ø§Øª ØªÙ„Ø§Ø´ Ùˆ Ø¢Ø¯Ø±Ø³â€ŒÙ‡Ø§ÛŒ ÙˆØ±ÙˆØ¯ÛŒ Ø¯Ø± Ø¯ÙØªØ± Ú©Ù„ Ø±ÙˆÛŒØ¯Ø§Ø¯Ù‡Ø§ (Audit
-              Log) Ø¶Ø¨Ø· Ù…ÛŒâ€ŒÚ¯Ø±Ø¯Ø¯.
+              <strong className="font-bold">هشدار پایش امنیتی:</strong> تمامی
+              تراکنش‌ها، دفعات تلاش و آدرس‌های ورودی در دفتر کل رویدادها (Audit
+              Log) ضبط می‌گردد.
             </p>
           </div>
 
@@ -126,7 +156,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="hidden">
               <label className="block text-xs font-bold text-on-surface mb-1.5">
-                Ø´Ù†Ø§Ø³Ù‡ Ú©Ø§Ø±Ø¨Ø±ÛŒ ÛŒØ§ Ú©Ø¯ Ù¾Ø±Ø³Ù†Ù„ÛŒ
+                شناسه کاربری یا کد پرسنلی
               </label>
               <div className="relative">
                 <span className="material-symbols-outlined text-outline text-[19px] absolute right-3 top-1/2 -translate-y-1/2">
@@ -145,19 +175,19 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-bold text-on-surface">
-                  Ú©Ù„ÛŒØ¯ Ø¯Ø³ØªØ±Ø³ÛŒ Ø§Ù…Ù†ÛŒØªÛŒ (Ø±Ù…Ø² Ø¹Ø¨ÙˆØ±)
+                  کلید دسترسی امنیتی (رمز عبور)
                 </label>
                 <button
                   type="button"
                   onClick={() =>
                     showToast(
-                      "Ø¯Ø±Ø®ÙˆØ§Ø³Øª Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ú©Ù„ÛŒØ¯ Ø¨Ù‡ Ø³Ø±Ù¾Ø±Ø³Øª Ø´Ø¨Ú©Ù‡ Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯.",
+                      "درخواست بازیابی کلید به سرپرست شبکه ارسال شد.",
                       "info"
                     )
                   }
                   className="text-xs font-semibold text-secondary hover:underline"
                 >
-                  ÙØ±Ø§Ù…ÙˆØ´ÛŒ Ú©Ù„ÛŒØ¯ØŸ
+                  فراموشی کلید؟
                 </button>
               </div>
               <div className="relative">
@@ -175,7 +205,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface"
-                  aria-label="Ù†Ù…Ø§ÛŒØ´ Ø±Ù…Ø² Ø¹Ø¨ÙˆØ±"
+                  aria-label="نمایش رمز عبور"
                 >
                   <span className="material-symbols-outlined text-[19px]">
                     {showPassword ? "visibility_off" : "visibility"}
@@ -184,11 +214,10 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* 6-Digit TOTP is not supported by the single-key backend auth. */}
-            <div className="hidden">
+            <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-bold text-on-surface">
-                  Ú©Ø¯ Ù…ÙˆÙ‚Øª Ø§Ø­Ø±Ø§Ø² Ù‡ÙˆÛŒØª Ø¯ÙˆÙ…Ø±Ø­Ù„Ù‡â€ŒØ§ÛŒ (TOTP)
+                  کد موقت احراز هویت دومرحله‌ای (TOTP)
                 </label>
                 <span className="text-[11px] font-mono text-outline">
                   Google Auth / OTP
@@ -212,6 +241,24 @@ export default function LoginPage() {
                   />
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={handleTotpSetup}
+                disabled={setupLoading}
+                className="mt-2 text-xs font-semibold text-secondary hover:underline disabled:opacity-60"
+              >
+                {setupLoading ? "Preparing setup key…" : "Set up Google Authenticator"}
+              </button>
+              {setupSecret && (
+                <div className="mt-3 rounded-lg border border-outline-variant/50 bg-surface-container-low p-3">
+                  <p className="text-xs text-on-surface-variant">
+                    In Google Authenticator choose “Enter a setup key”, then use this key. Keep it private.
+                  </p>
+                  <code dir="ltr" className="mt-2 block break-all text-center font-mono text-sm font-bold tracking-widest text-on-surface">
+                    {setupSecret}
+                  </code>
+                </div>
+              )}
             </div>
 
             {/* Session & HSM Row */}
@@ -223,11 +270,11 @@ export default function LoginPage() {
                   onChange={(e) => setRememberSession(e.target.checked)}
                   className="rounded border-outline-variant text-secondary focus:ring-secondary"
                 />
-                <span>Ù†Ø´Ø³Øª Ú©Ø§Ø±ÛŒ Ù…Ø¹ØªØ¨Ø± (Û² Ø³Ø§Ø¹Øª)</span>
+                <span>نشست کاری معتبر (۲ ساعت)</span>
               </label>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container text-[11px] font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-secondary" />
-                Ø³Ù¾Ø± HSM ÙØ¹Ø§Ù„
+                سپر HSM فعال
               </span>
             </div>
 
@@ -237,20 +284,20 @@ export default function LoginPage() {
               className="w-full h-11 rounded-xl bg-primary-container hover:bg-inverse-surface text-on-primary font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[19px]">login</span>
-              <span>{loading ? "Ø¯Ø± Ø­Ø§Ù„ Ø¨Ø±Ø±Ø³ÛŒ..." : "ÙˆØ±ÙˆØ¯ Ø§Ù…Ù† Ø¨Ù‡ Ú©Ù†Ø³ÙˆÙ„ Ù†Ø¸Ø§Ø±Øª"}</span>
+              <span>{loading ? "در حال بررسی..." : "ورود امن به کنسول نظارت"}</span>
             </button>
           </form>
 
           <div className="mt-5 pt-4 border-t border-outline-variant/30 text-center text-xs text-on-surface-variant">
-            Ù†ÛŒØ§Ø² Ø¨Ù‡ ØªÙ…Ø¯ÛŒØ¯ ØªÙˆÚ©Ù† Ø§Ø­Ø±Ø§Ø² Ù‡ÙˆÛŒØª Ø¯Ø§Ø±ÛŒØ¯ØŸ{" "}
+            نیاز به تمدید توکن احراز هویت دارید؟{" "}
             <button
               type="button"
               onClick={() =>
-                showToast("ØªÛŒÚ©Øª ØªÙ…Ø¯ÛŒØ¯ ØªÙˆÚ©Ù† Ø¨Ù‡ Ø³Ø±Ù¾Ø±Ø³Øª Ø´Ø¨Ú©Ù‡ Ù…Ø®Ø§Ø¨Ø±Ø§Øª Ø«Ø¨Øª Ø´Ø¯.", "info")
+                showToast("تیکت تمدید توکن به سرپرست شبکه مخابرات ثبت شد.", "info")
               }
               className="font-bold text-on-surface underline hover:text-secondary"
             >
-              Ø§Ø±ØªØ¨Ø§Ø· Ø¨Ø§ Ø³Ø±Ù¾Ø±Ø³Øª Ø´Ø¨Ú©Ù‡
+              ارتباط با سرپرست شبکه
             </button>
           </div>
         </div>
@@ -261,25 +308,24 @@ export default function LoginPage() {
             <span className="material-symbols-outlined text-[17px] text-outline">
               verified_user
             </span>
-            ØªØ£ÛŒÛŒØ¯ÛŒÙ‡ Ø§ÙØªØ§ Ùˆ Ù¾Ø¯Ø§ÙÙ†Ø¯ Ø³Ø§ÛŒØ¨Ø±ÛŒ
+            تأییدیه افتا و پدافند سایبری
           </span>
           <span className="flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[17px] text-outline">
               bolt
             </span>
-            Ù¾Ø§Ù„Ø§ÛŒØ´ Ø¨ÛŒâ€ŒØ¯Ø±Ù†Ú¯ (Real-Time NLP)
+            پالایش بی‌درنگ (Real-Time NLP)
           </span>
         </div>
       </div>
 
       {/* Footer */}
       <footer className="w-full border-t border-outline-variant/30 px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-outline">
-        <span>Ù…Ø±Ú©Ø² Ù…Ù„ÛŒ Ù¾Ø§ÛŒØ´ Ùˆ Ú©Ù†ØªØ±Ù„ Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ÛŒ Ù†Ø§Ø®ÙˆØ§Ø³ØªÙ‡ Ùˆ Ø³Ø±Ø´Ù…Ø§Ø±Ù‡â€ŒÙ‡Ø§ÛŒ ØºÛŒØ±Ù…Ø¬Ø§Ø²</span>
+        <span>مرکز ملی پایش و کنترل پیام‌های ناخواسته و سرشماره‌های غیرمجاز</span>
         <span dir="ltr">
-          Â© 1403 PayamBan Security Systems. All Rights Reserved.
+          © 1403 PayamBan Security Systems. All Rights Reserved.
         </span>
       </footer>
     </div>
   );
 }
-
