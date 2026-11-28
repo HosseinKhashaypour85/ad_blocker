@@ -152,6 +152,15 @@ internal/httpapi/    HTTP routes and handlers
 internal/storage/    MySQL connection and schema initialization
 ```
 
+## Donate
+
+If this project is useful to you, you can support its development:
+
+| Wallet | Address |
+| --- | --- |
+| Wallet 1 | `UQDbJtbAYjfuf9v4_SM9KP0nvJIytu83O4tgR9ON8Iqj4obC` |
+| Wallet 2 | `TSJ5Bf4aBLLFqiyY7mzZYe8wikRYdjCdED` |
+
 ## Security
 
 Keep `ADMIN_API_KEY` and database credentials private. Do not commit real secrets to the repository. Use HTTPS when exposing the API beyond a trusted local network.
