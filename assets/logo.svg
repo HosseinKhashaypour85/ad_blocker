@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Ad Blocker</title>
+  <desc id="desc">A protective shield blocking an intrusive advertisement</desc>
+  <defs>
+    <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102A43"/>
+      <stop offset="1" stop-color="#071521"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="130" y1="92" x2="389" y2="425" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#48E0C1"/>
+      <stop offset="1" stop-color="#12A891"/>
+    </linearGradient>
+    <filter id="shadow" x="45" y="34" width="422" height="448" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#02090F" flood-opacity=".38"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="404" cy="108" r="5" fill="#48E0C1" opacity=".8"/>
+  <circle cx="112" cy="370" r="4" fill="#48E0C1" opacity=".55"/>
+  <path d="M96 107 256 54l160 53v119c0 106-68 184-160 232-92-48-160-126-160-232V107Z" fill="url(#shield)" filter="url(#shadow)"/>
+  <path d="M126 129 256 86l130 43v97c0 88-53 153-130 196-77-43-130-108-130-196v-97Z" fill="#0D2734" opacity=".96"/>
+  <rect x="158" y="176" width="196" height="145" rx="22" fill="#F4FBFA"/>
+  <path d="M180 176h152a22 22 0 0 1 22 22v24H158v-24a22 22 0 0 1 22-22Z" fill="#DDEDEA"/>
+  <circle cx="181" cy="199" r="5" fill="#13A891"/>
+  <circle cx="199" cy="199" r="5" fill="#13A891" opacity=".62"/>
+  <rect x="180" y="246" width="89" height="10" rx="5" fill="#B7D0CC"/>
+  <rect x="180" y="266" width="130" height="8" rx="4" fill="#D0E0DD"/>
+  <rect x="180" y="283" width="111" height="8" rx="4" fill="#D0E0DD"/>
+  <path d="m150 337 212-212" stroke="#FF6B6B" stroke-width="28" stroke-linecap="round"/>
+  <path d="M180 367c22 18 47 34 76 51 29-17 54-33 76-51" fill="none" stroke="#48E0C1" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
