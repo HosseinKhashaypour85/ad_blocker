@@ -16,11 +16,12 @@ Built with Go and MySQL, with bearer token protection for administrative endpoin
 ## ✨ Features
 
 - 🩺 Public health check
-- 📋 Public blocklist endpoint
+- 📋 Public blocklist and SMS safety rules
 - 📩 Sender report submission
 - 🔐 Protected admin endpoints
 - 🧾 Admin report review
 - 🚫 Add, update, and remove blocklist entries
+- 🛡️ Maintain protected sender rules for OTPs and important notices
 - 🛑 Graceful shutdown on interrupt or termination
 
 ## 📦 Requirements
@@ -73,7 +74,35 @@ Returns `200 OK` when the database is available.
 GET /v1/blocklist
 ```
 
-Returns blocked senders, ordered by sender address.
+Returns blocked senders, excluding any sender present in the protected sender list.
+
+### 🛡️ Get app rules
+
+```http
+GET /v1/rules
+```
+
+The Android app can fetch this response to apply rules locally:
+
+```json
+{
+  "blocked_senders": [
+    {
+      "address": "AD-SENDER",
+      "reason": "Unwanted advertising",
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "protected_senders": [
+    {
+      "address": "OTP-SENDER",
+      "reason": "Verification codes"
+    }
+  ]
+}
+```
+
+A protected sender is omitted from `blocked_senders`, even if it is also present in the blocklist. The app should apply protected rules before any local blocking decision. This API stores sender rules only; it does not receive SMS message bodies.
 
 ### 📩 Submit a sender report
 
@@ -124,12 +153,36 @@ DELETE /v1/admin/blocklist/{sender}
 Authorization: Bearer <ADMIN_API_KEY>
 ```
 
+### ✅ Add or update a protected sender
+
+Use for trusted OTP, banking, government, or other important notification senders:
+
+```http
+POST /v1/admin/protected-senders
+Authorization: Bearer <ADMIN_API_KEY>
+Content-Type: application/json
+```
+
+```json
+{
+  "sender": "IMPORTANT-SENDER",
+  "reason": "Bank verification codes"
+}
+```
+
+### 🧹 Remove a protected sender
+
+```http
+DELETE /v1/admin/protected-senders/{sender}
+Authorization: Bearer <ADMIN_API_KEY>
+```
+
 ## 💡 Example requests
 
-**Get the blocklist**
+**Get rules for the Android app**
 
 ```bash
-curl http://localhost:8080/v1/blocklist
+curl http://localhost:8080/v1/rules
 ```
 
 **Submit a report**
@@ -140,13 +193,22 @@ curl -X POST http://localhost:8080/v1/reports \
   -d '{"sender":"sender@example.com","reason":"Unwanted messages"}'
 ```
 
-**Add a sender to the blocklist**
+**Add an advertising sender**
 
 ```bash
 curl -X POST http://localhost:8080/v1/admin/blocklist \
   -H "Authorization: Bearer $ADMIN_API_KEY" \
   -H 'Content-Type: application/json' \
-  -d '{"sender":"sender@example.com","reason":"Repeated unwanted messages"}'
+  -d '{"sender":"AD-SENDER","reason":"Unwanted advertising"}'
+```
+
+**Protect an OTP sender**
+
+```bash
+curl -X POST http://localhost:8080/v1/admin/protected-senders \
+  -H "Authorization: Bearer $ADMIN_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"sender":"OTP-SENDER","reason":"Verification codes"}'
 ```
 
 ## 🗂️ Project layout
