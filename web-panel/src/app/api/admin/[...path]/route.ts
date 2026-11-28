@@ -1,10 +1,14 @@
 import { cookies } from "next/headers";
+import { verifyAdminSession } from "@/lib/session";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function proxy(request: Request, context: RouteContext) {
-  const token = (await cookies()).get("adblocker_admin")?.value;
-  if (!token) return Response.json({ error: "Sign in to continue." }, { status: 401 });
+  const session = (await cookies()).get("adblocker_admin")?.value;
+  const adminKey = process.env.ADMIN_API_KEY;
+  if (!verifyAdminSession(session, adminKey)) {
+    return Response.json({ error: "Sign in to continue." }, { status: 401 });
+  }
 
   const backendURL = process.env.BACKEND_API_URL?.replace(/\/$/, "");
   if (!backendURL) return Response.json({ error: "BACKEND_API_URL is not configured." }, { status: 503 });
@@ -35,7 +39,7 @@ async function proxy(request: Request, context: RouteContext) {
     const response = await fetch(`${backendURL}${backendPath}`, {
       method: request.method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${adminKey}`,
         ...(request.headers.get("content-type")
           ? { "Content-Type": request.headers.get("content-type")! }
           : {}),
@@ -60,4 +64,3 @@ export const POST = proxy;
 export const PUT = proxy;
 export const PATCH = proxy;
 export const DELETE = proxy;
-
