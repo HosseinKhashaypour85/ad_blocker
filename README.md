@@ -231,6 +231,7 @@ Configure these **server-only** values in `web-panel/.env.local`:
 ```env
 BACKEND_API_URL=http://localhost:8080
 ADMIN_API_KEY=replace-with-the-same-long-random-secret
+ADMIN_TOTP_SECRET=your-base32-totp-secret
 ```
 
 Run the panel:
@@ -241,7 +242,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Sign in with the admin API key. The key is verified on the server and stored in an HttpOnly session cookie; it is not exposed to browser JavaScript.
+Open [http://localhost:3000](http://localhost:3000). Enter the admin API key, select **Set up Google Authenticator**, and add the displayed key using Google Authenticator's **Enter a setup key** flow. Then sign in with the current six-digit code. Both factors are verified server-side before issuing an HttpOnly session cookie. Keep the TOTP setup key private.
 
 ### Admin API endpoints
 
