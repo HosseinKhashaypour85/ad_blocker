@@ -1,23 +1,29 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { verifyTotp } from "@/lib/totp";
+import { createAdminSession } from "@/lib/session";
 
 export async function POST(request: Request) {
   const expectedKey = process.env.ADMIN_API_KEY;
+  const totpSecret = process.env.ADMIN_TOTP_SECRET;
   const backendURL = process.env.BACKEND_API_URL?.replace(/\/$/, "");
-  if (!expectedKey || !backendURL) {
+  if (!expectedKey || !totpSecret || !backendURL) {
     return Response.json(
-      { error: "Set ADMIN_API_KEY and BACKEND_API_URL in the panel server environment." },
+      { error: "Set ADMIN_API_KEY, ADMIN_TOTP_SECRET, and BACKEND_API_URL in the panel server environment." },
       { status: 503 }
     );
   }
 
   let submittedKey = "";
   try {
-    const body = (await request.json()) as { apiKey?: string };
-    if (typeof body.apiKey !== "string") {
-      return Response.json({ error: "Admin key is required." }, { status: 400 });
+    const body = (await request.json()) as { apiKey?: string; totp?: string };
+    if (typeof body.apiKey !== "string" || typeof body.totp !== "string") {
+      return Response.json({ error: "Admin key and authenticator code are required." }, { status: 400 });
     }
     submittedKey = body.apiKey;
+    if (!verifyTotp(totpSecret, body.totp)) {
+      return Response.json({ error: "Invalid authenticator code." }, { status: 401 });
+    }
   } catch {
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
@@ -41,7 +47,7 @@ export async function POST(request: Request) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set("adblocker_admin", expectedKey, {
+  cookieStore.set("adblocker_admin", createAdminSession(expectedKey), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -50,4 +56,3 @@ export async function POST(request: Request) {
   });
   return Response.json({ ok: true });
 }
-
