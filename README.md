@@ -221,6 +221,47 @@ internal/storage/    🗄️ MySQL connection and schema initialization
 assets/logo.svg      🎨 Project logo
 ```
 
+
+## 🖥️ Admin web panel
+
+The Next.js admin panel lives in [`web-panel/`](web-panel/README.md) and uses same-origin API routes as a secure proxy to the Go API.
+
+Configure these **server-only** values in `web-panel/.env.local`:
+
+```env
+BACKEND_API_URL=http://localhost:8080
+ADMIN_API_KEY=replace-with-the-same-long-random-secret
+```
+
+Run the panel:
+
+```bash
+cd web-panel
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Sign in with the admin API key. The key is verified on the server and stored in an HttpOnly session cookie; it is not exposed to browser JavaScript.
+
+### Admin API endpoints
+
+All `/v1/admin/*` endpoints require `Authorization: Bearer <ADMIN_API_KEY>` when called directly. The web panel forwards requests through its authenticated `/api/admin/*` same-origin proxy.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/v1/admin/summary` | Live totals for reports, blocked and protected senders |
+| `GET` | `/v1/admin/reports` | List reports; optional `?status=new` |
+| `PATCH` | `/v1/admin/reports/{id}` | Update report status: `reviewing`, `blocked`, or `rejected` |
+| `GET` | `/v1/admin/audit` | List audit events |
+| `GET` / `PUT` | `/v1/admin/settings` | Read or persist admin settings |
+| `POST` / `DELETE` | `/v1/admin/blocklist` | Add/update a blocked sender or remove one by address |
+| `POST` / `DELETE` | `/v1/admin/protected-senders` | Add/update or remove a protected sender |
+| `GET` | `/v1/rules` | Get public blocked and protected sender rules |
+
+When a report is marked blocked, the backend adds its sender to the blocklist and records the review in the audit log. Protected senders are excluded from the public blocked rules. The backend stores sender addresses and report reasons, not SMS message bodies.
+
+See [web-panel/README.md](web-panel/README.md) for panel configuration and details.
+
 ## 💝 Donate
 
 If this project is useful to you, you can support its development:
