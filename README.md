@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" width="180" alt="Ad Blocker logo">
+</p>
+
 # 🛡️ Ad Blocker API
 
 **A lightweight Go API for reporting unwanted senders and maintaining a shared blocklist.**
@@ -6,7 +10,6 @@ Built with Go and MySQL, with bearer token protection for administrative endpoin
 
 ![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)
 ![Database](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white)
-![License](https://img.shields.io/badge/License- MIT-informational)
 
 ---
 
@@ -153,6 +156,7 @@ cmd/api/             🚀 Application entry point
 internal/config/     ⚙️ Environment configuration
 internal/httpapi/    🌐 HTTP routes and handlers
 internal/storage/    🗄️ MySQL connection and schema initialization
+assets/logo.svg      🎨 Project logo
 ```
 
 ## 💝 Donate
