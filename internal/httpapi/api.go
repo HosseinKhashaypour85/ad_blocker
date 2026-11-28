@@ -29,10 +29,13 @@ func New(db *sql.DB, adminKey string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.health)
 	mux.HandleFunc("GET /v1/blocklist", a.listBlocklist)
+	mux.HandleFunc("GET /v1/rules", a.rules)
 	mux.HandleFunc("POST /v1/reports", a.createReport)
 	mux.HandleFunc("GET /v1/admin/reports", a.admin(a.listReports))
 	mux.HandleFunc("POST /v1/admin/blocklist", a.admin(a.addToBlocklist))
 	mux.HandleFunc("DELETE /v1/admin/blocklist/{sender}", a.admin(a.removeFromBlocklist))
+	mux.HandleFunc("POST /v1/admin/protected-senders", a.admin(a.addProtectedSender))
+	mux.HandleFunc("DELETE /v1/admin/protected-senders/{sender}", a.admin(a.removeProtectedSender))
 	return mux
 }
 
@@ -45,7 +48,26 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) listBlocklist(w http.ResponseWriter, r *http.Request) {
-	a.listSenders(w, r, `SELECT sender, reason, created_at FROM blocklist ORDER BY sender`)
+	a.listSenders(w, r, `SELECT sender, reason, created_at FROM blocklist WHERE sender NOT IN (SELECT sender FROM protected_senders) ORDER BY sender`)
+}
+
+// rules returns ad senders and protected senders separately. Protected senders
+// are excluded from blocked_senders, so clients can never block them by mistake.
+func (a *API) rules(w http.ResponseWriter, r *http.Request) {
+	blocked, err := a.querySenders(r, `SELECT sender, reason, created_at FROM blocklist WHERE sender NOT IN (SELECT sender FROM protected_senders) ORDER BY sender`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	protected, err := a.querySenders(r, `SELECT sender, reason, created_at FROM protected_senders ORDER BY sender`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"blocked_senders":   blocked,
+		"protected_senders": protected,
+	})
 }
 
 func (a *API) listReports(w http.ResponseWriter, r *http.Request) {
@@ -53,26 +75,32 @@ func (a *API) listReports(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) listSenders(w http.ResponseWriter, r *http.Request, query string) {
-	rows, err := a.db.QueryContext(r.Context(), query)
+	items, err := a.querySenders(r, query)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "database error")
 		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (a *API) querySenders(r *http.Request, query string) ([]Sender, error) {
+	rows, err := a.db.QueryContext(r.Context(), query)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
 	items := make([]Sender, 0)
 	for rows.Next() {
 		var item Sender
 		if err := rows.Scan(&item.Address, &item.Reason, &item.CreatedAt); err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to read database result")
-			return
+			return nil, err
 		}
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to read database result")
-		return
+		return nil, err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	return items, nil
 }
 
 func (a *API) createReport(w http.ResponseWriter, r *http.Request) {
@@ -109,6 +137,32 @@ func (a *API) removeFromBlocklist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := a.db.ExecContext(r.Context(), `DELETE FROM blocklist WHERE sender = ?`, sender); err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) addProtectedSender(w http.ResponseWriter, r *http.Request) {
+	input, ok := decodeInput(w, r)
+	if !ok {
+		return
+	}
+	_, err := a.db.ExecContext(r.Context(), `INSERT INTO protected_senders (sender, reason) VALUES (?, ?) ON DUPLICATE KEY UPDATE reason = VALUES(reason)`, input.Sender, input.Reason)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) removeProtectedSender(w http.ResponseWriter, r *http.Request) {
+	sender := strings.TrimSpace(r.PathValue("sender"))
+	if sender == "" || len(sender) > 64 {
+		writeError(w, http.StatusBadRequest, "invalid sender")
+		return
+	}
+	if _, err := a.db.ExecContext(r.Context(), `DELETE FROM protected_senders WHERE sender = ?`, sender); err != nil {
 		writeError(w, http.StatusInternalServerError, "database error")
 		return
 	}
