@@ -32,9 +32,13 @@ func main() {
 		log.Fatal("initialize database: ", err)
 	}
 
+	mux := http.NewServeMux()
+	mux.Handle("GET /v1/presence", httpapi.NewPresenceHub())
+	mux.Handle("/", httpapi.New(db, cfg.AdminKey))
+
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           httpapi.New(db, cfg.AdminKey),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
