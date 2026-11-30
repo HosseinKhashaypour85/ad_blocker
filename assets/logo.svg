@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">Ad Blocker</title>
-  <desc id="desc">A protective shield blocking an intrusive advertisement</desc>
+  <title id="title">PayamBan</title>
+  <desc id="desc">PayamBan shield protecting against unwanted SMS messages</desc>
   <defs>
     <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
       <stop stop-color="#102A43"/>
