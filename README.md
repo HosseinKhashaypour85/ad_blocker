@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo.svg" width="180" alt="Ad Blocker logo">
+  <img src="assets/logo.svg" width="180" alt="PayamBan logo">
 </p>
 
-# 🛡️ Ad Blocker API
+# 🛡️ PayamBan API
 
 **A lightweight Go API for reporting unwanted senders and maintaining a shared blocklist.**
 
@@ -45,7 +45,7 @@ The server listens on **port 8080**. On startup, it checks the database connecti
 **PowerShell**
 
 ```powershell
-$env:DATABASE_URL = "user:password@tcp(localhost:3306)/adblocker?parseTime=true"
+$env:DATABASE_URL = "user:password@tcp(localhost:3306)/payamban?parseTime=true"
 $env:ADMIN_API_KEY = "replace-with-a-long-random-secret"
 go run ./cmd/api
 ```
@@ -53,7 +53,7 @@ go run ./cmd/api
 **Bash**
 
 ```bash
-export DATABASE_URL='user:password@tcp(localhost:3306)/adblocker?parseTime=true'
+export DATABASE_URL='user:password@tcp(localhost:3306)/payamban?parseTime=true'
 export ADMIN_API_KEY='replace-with-a-long-random-secret'
 go run ./cmd/api
 ```
