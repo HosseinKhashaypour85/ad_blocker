@@ -1,253 +1,181 @@
 <p align="center">
-  <img src="assets/logo.svg" width="180" alt="PayamBan logo">
+  <img src="https://raw.githubusercontent.com/HosseinKhashaypour85/ad_blocker_flutter/main/assets/logo.svg" width="180" alt="PayamBan logo">
 </p>
 
-# 🛡️ PayamBan API
+# 🛡️ پیام‌بان (PayamBan)
 
-**A lightweight Go API for reporting unwanted senders and maintaining a shared blocklist.**
+**اپلیکیشن اندروید برای مسدود کردن کامل پیامک‌های تبلیغاتی و اسپم** — بدون نوتیف، بدون ویبره، حتی در کنترل‌سنتر نمایش داده نمی‌شود.
 
-Built with Go and MySQL, with bearer token protection for administrative endpoints.
-
-![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)
-![Database](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-Android-green)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
-## ✨ Features
+## ✨ ویژگی‌های اصلی
 
-- 🩺 Public health check
-- 📋 Public blocklist and SMS safety rules
-- 📩 Sender report submission
-- 🔐 Protected admin endpoints
-- 🧾 Admin report review
-- 🚫 Add, update, and remove blocklist entries
-- 🛡️ Maintain protected sender rules for OTPs and important notices
-- 🛑 Graceful shutdown on interrupt or termination
+| ویژگی | توضیح |
+|----------|---------|
+| 🛡️ **سپر زنده** | مسدود کردن اعلان پیامک در سطح سیستم (NotificationListenerService) |
+| 🔕 **بدون هیچ اثر** | پیامک بلاک‌شده: نوتیف ندارد، ویبره ندارد، در شید کنترل‌سنتر نمی‌آید |
+| 📱 **اسکن هوشمند** | بررسی پیامک‌های اخیر و شناسایی خودکار سرشماره‌های تبلیغاتی/اسپم |
+| 🌐 **فهرست سراسری** | اشتراک‌سازی سرشماره‌های گزارش‌شده بین تمام کاربران |
+| ⚙️ **پشتیبانی MIUI/Xiaomi** | تشخیص خودکار گوشی‌های شیائومی/ردمی/پوکو و راهنمای فعال‌سازی Autostart |
+| 🇮🇷 **بهینه برای ایران** | نرمال‌سازیشماره‌های ایرانی (`+989...`، `989...`، `09...`) |
 
-## 📦 Requirements
+---
 
-- Go 1.27.3 or newer
-- MySQL
+## 📥 نصب
 
-## ⚙️ Configuration
+1. **دانلود**: [نسخه آخر از GitHub Releases](https://github.com/HosseinKhashaypour85/payamban/releases/latest)
+2. **نصب**: فایل `app-release.apk` را روی گوشی اندروید نصب کنید
+3. **اجازه نصب از منابع ناشناس** را در صورت نیاز فعال کنید
 
-Set these environment variables before starting the API:
+---
 
-| Variable | Required | Description |
-| --- | :---: | --- |
-| `DATABASE_URL` | ✅ | MySQL connection string accepted by the Go MySQL driver |
-| `ADMIN_API_KEY` | ✅ | Secret token used to authorize admin endpoints |
+## 🚀 راه‌اندازی سریع
 
-The server listens on **port 8080**. On startup, it checks the database connection and creates the required tables if they do not exist.
+### ۱. فعال‌سازی سپر محافظت
+برنامه را باز کنید → کارت «سپر محافظت زنده پیام‌بان» را بزنید → **تأیید و ادامه**
 
-### ▶️ Run locally
+### ۲. تأیید مجوزها (همه الزامی هستند)
+| مجوز | دلیل | مسیر تنظیمات |
+|--------|------|-------------|
+| **دسترسی به پیامک‌ها** | اسکن پیامک‌های اخیر برای یافتن تبلیغات | تنظیمات → برنامه‌ها → پیام‌بان → مجوزها → پیامک‌ها |
+| **دسترسی به اعلان‌ها** | مسدود کردن اعلان در سطح سیستم | تنظیمات → برنامه‌ها → دسترسی ویژه → دسترسی به اعلان‌ها → پیام‌بان |
+| **اجرای خودکار (Autostart)** | فقط روی شیائومی/ردمی/پوکو — برای کارکرد سرویس در پس‌زمینه | برنامه امنیت → مجوزها → اجرا در پس‌زمینه → پیام‌بان |
 
-**PowerShell**
+> ⚠️ **نکته مهم**: روی گوشی‌های **شیائومی/ردمی/پوکو** حتماً «اجرا در پس‌زمینه» را فعال کنید، وگرنه سرویس مسدودکننده کار نمی‌کند.
 
-```powershell
-$env:DATABASE_URL = "user:password@tcp(localhost:3306)/payamban?parseTime=true"
-$env:ADMIN_API_KEY = "replace-with-a-long-random-secret"
-go run ./cmd/api
+### ۳. تمام!
+اکنون هر پیامک تبلیغاتی که از سرشماره‌های بلاک-лиست بیاید، **کاملاً نادیده گرفته می‌شود** — هیچ نوتوفی، هیچ ویبره، هیچ ردی در کنترل‌سنتر.
+
+---
+
+## 🔧 چطور کار می‌کند؟
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  پیامک ورودی از شبکه مخابراتی                           │
+└─────────────────────┬───────────────────────────────────┘
+                      ▼
+┌─────────────────────────────────────────────────────────┐
+│  Google Messages / سامانه پیامک پیش‌فرض                  │
+│  (سازماندهی اعلان با Conversation/Message ID)           │
+└─────────────────────┬───────────────────────────────────┘
+                      ▼
+┌─────────────────────────────────────────────────────────┐
+│  NotificationListenerService (پیش‌زمینه)                 │
+│  • استخراج شماره فرستنده از ۱۳ استراتژی مختلف          │
+│  • نرمال‌سازی: +989xxxxxxxxx → 09xxxxxxxxx              │
+│  • مقایسه با بلاک‌لیست محلی (SharedPreferences)        │
+└─────────────────────┬───────────────────────────────────┘
+                      ▼
+        ┌─────────────┴─────────────┐
+        ▼                           ▼
+   ✅ در بلاک‌لیست            ❌ در بلاک‌لیست نیست
+        ▼                           ▼
+   cancelNotification()      اجازه نمایش اعلان
+   (بدون اثر روی کاربر)
 ```
 
-**Bash**
+### استراتژی‌های استخراج شماره (اولویت‌دار)
+1. `participant_normalized_destination` (Google Messages)
+2. `conversation_id` → `android.messages` → `EXTRA_TEXT` regex
+3. `people.list` → `messagingUser` → `resolvedSender`
+4. `EXTRA_SUB_TEXT` / `EXTRA_TITLE` / `EXTRA_TEXT` (fallback)
 
+---
+
+## 📂 ساختار پروژه (Flutter)
+
+```
+lib/
+├── core/
+│   ├── services/
+│   │   ├── sms_notification_access.dart   # MethodChannel به Android
+│   │   ├── sms_promotion_scanner.dart     # اسکن هوشمند پیامک‌ها
+│   │   └── api_client.dart                # ارتباط با سرور بلاک‌لیست سراسری
+│   └── theme/                             # تم، رنگ، تایپوگرافی
+├── presentation/
+│   ├── bloc/                              # BLoC state management
+│   │   ├── blocklist/                     # مدیریت لیست مسدود
+│   │   └── shield/                        # حالت سپر محافظت
+│   ├── widgets/
+│   │   └── shield_hero_card.dart          # کارت فعال‌سازی سپر
+│   └── screens/
+└── main.dart
+```
+
+**Native Android (Kotlin):**
+```
+android/app/src/main/kotlin/com/payamban/adblocker/
+├── MainActivity.kt                        # MethodChannel handlers
+└── BlockedSmsNotificationListener.kt      # سرویس مسدودکننده اصلی
+```
+
+---
+
+## 🛠️ بیلد از سورس
+
+### پیش‌نیازها
+- Flutter SDK ≥ 3.24
+- Android SDK ≥ 34
+- JDK 17+
+- Git
+
+### مراحل
 ```bash
-export DATABASE_URL='user:password@tcp(localhost:3306)/payamban?parseTime=true'
-export ADMIN_API_KEY='replace-with-a-long-random-secret'
-go run ./cmd/api
+# کلون مخزن Flutter (نسخه کامل اپلیکیشن)
+git clone https://github.com/HosseinKhashaypour85/ad_blocker_flutter.git
+cd ad_blocker_flutter
+
+# نصب وابستگی‌ها
+flutter pub get
+
+# بیلد نسخه انتشار
+flutter build apk --release
+
+# خروجی: build/app/outputs/flutter-apk/app-release.apk
 ```
 
-## 🌐 API
+---
 
-### 🩺 Health check
+## 📦 Release Notes v2.0.0
 
-```http
-GET /healthz
-```
+- ✅ رفع باگ نرمال‌سازی شماره: `+989123456789` → `09123456789`
+- ✅ ۱۳ استراتژی استخراج شماره فرستنده از اعلان
+- ✅ پشتیبانی کامل Google Messages (`participant_normalized_destination`, `conversation_id`)
+- ✅ تشخیص و راهنمای MIUI Autostart در UI
+- ✅ لاگ‌های دیباگ کامل برای عیب‌یابی
+- ✅ بهینه‌سازی عملکرد و ثبات سرویس پس‌زمینه
 
-Returns `200 OK` when the database is available.
+---
 
-### 📋 Get the blocklist
+## 🤝 مشارکت
 
-```http
-GET /v1/blocklist
-```
+1. Fork کنید
+2. Branch بسازید: `git checkout -b feature/amazing-feature`
+3. Commit: `git commit -m 'Add amazing feature'`
+4. Push: `git push origin feature/amazing-feature`
+5. Pull Request باز کنید
 
-Returns blocked senders, excluding any sender present in the protected sender list.
+---
 
-### 🛡️ Get app rules
+## 📄 لایسنس
 
-```http
-GET /v1/rules
-```
+MIT License — آزاد برای استفاده، تغییر و توزیع.
 
-The Android app can fetch this response to apply rules locally:
+---
 
-```json
-{
-  "blocked_senders": [
-    {
-      "address": "AD-SENDER",
-      "reason": "Unwanted advertising",
-      "created_at": "2026-01-01T00:00:00Z"
-    }
-  ],
-  "protected_senders": [
-    {
-      "address": "OTP-SENDER",
-      "reason": "Verification codes"
-    }
-  ]
-}
-```
+## 🔗 لینک‌های مفید
 
-A protected sender is omitted from `blocked_senders`, even if it is also present in the blocklist. The app should apply protected rules before any local blocking decision. This API stores sender rules only; it does not receive SMS message bodies.
+- **مخزن اصلی اپلیکیشن (Flutter)**: [ad_blocker_flutter](https://github.com/HosseinKhashaypour85/ad_blocker_flutter)
+- **ریلیزها**: [Releases](https://github.com/HosseinKhashaypour85/payamban/releases)
+- **گزارش باگ**: [Issues](https://github.com/HosseinKhashaypour85/payamban/issues)
 
-### 📩 Submit a sender report
+---
 
-```http
-POST /v1/reports
-Content-Type: application/json
-```
-
-```json
-{
-  "sender": "sender@example.com",
-  "reason": "Unwanted messages"
-}
-```
-
-The sender is required and limited to 64 characters. The reason is optional and limited to 500 characters.
-
-### 🔐 List recent reports
-
-```http
-GET /v1/admin/reports
-Authorization: Bearer <ADMIN_API_KEY>
-```
-
-Returns up to 500 recent reports.
-
-### 🚫 Add or update a blocklist entry
-
-```http
-POST /v1/admin/blocklist
-Authorization: Bearer <ADMIN_API_KEY>
-Content-Type: application/json
-```
-
-```json
-{
-  "sender": "sender@example.com",
-  "reason": "Repeated unwanted messages"
-}
-```
-
-If the sender is already on the blocklist, its reason is updated.
-
-### 🗑️ Remove a blocklist entry
-
-```http
-DELETE /v1/admin/blocklist/{sender}
-Authorization: Bearer <ADMIN_API_KEY>
-```
-
-### ✅ Add or update a protected sender
-
-Use for trusted OTP, banking, government, or other important notification senders:
-
-```http
-POST /v1/admin/protected-senders
-Authorization: Bearer <ADMIN_API_KEY>
-Content-Type: application/json
-```
-
-```json
-{
-  "sender": "IMPORTANT-SENDER",
-  "reason": "Bank verification codes"
-}
-```
-
-### 🧹 Remove a protected sender
-
-```http
-DELETE /v1/admin/protected-senders/{sender}
-Authorization: Bearer <ADMIN_API_KEY>
-```
-
-## 💡 Example requests
-
-**Get rules for the Android app**
-
-```bash
-curl http://localhost:8080/v1/rules
-```
-
-**Submit a report**
-
-```bash
-curl -X POST http://localhost:8080/v1/reports \
-  -H 'Content-Type: application/json' \
-  -d '{"sender":"sender@example.com","reason":"Unwanted messages"}'
-```
-
-**Add an advertising sender**
-
-```bash
-curl -X POST http://localhost:8080/v1/admin/blocklist \
-  -H "Authorization: Bearer $ADMIN_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"sender":"AD-SENDER","reason":"Unwanted advertising"}'
-```
-
-**Protect an OTP sender**
-
-```bash
-curl -X POST http://localhost:8080/v1/admin/protected-senders \
-  -H "Authorization: Bearer $ADMIN_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"sender":"OTP-SENDER","reason":"Verification codes"}'
-```
-
-## 🗂️ Project layout
-
-```text
-cmd/api/             🚀 Application entry point
-internal/config/     ⚙️ Environment configuration
-internal/httpapi/    🌐 HTTP routes and handlers
-internal/storage/    🗄️ MySQL connection and schema initialization
-assets/logo.svg      🎨 Project logo
-```
-
-
-## Admin API endpoints
-
-All `/v1/admin/*` endpoints require `Authorization: Bearer <ADMIN_API_KEY>`.
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/v1/admin/summary` | Live totals for reports, blocked and protected senders |
-| `GET` | `/v1/admin/reports` | List reports; optional `?status=new` |
-| `PATCH` | `/v1/admin/reports/{id}` | Update report status: `reviewing`, `blocked`, or `rejected` |
-| `GET` | `/v1/admin/audit` | List audit events |
-| `GET` / `PUT` | `/v1/admin/settings` | Read or persist admin settings |
-| `POST` / `DELETE` | `/v1/admin/blocklist` | Add/update a blocked sender or remove one by address |
-| `POST` / `DELETE` | `/v1/admin/protected-senders` | Add/update or remove a protected sender |
-| `GET` | `/v1/rules` | Get public blocked and protected sender rules |
-
-When a report is marked blocked, the backend adds its sender to the blocklist and records the review in the audit log. Protected senders are excluded from the public blocked rules. The backend stores sender addresses and report reasons, not SMS message bodies.
-
-## 💝 Donate
-
-If this project is useful to you, you can support its development:
-
-| Wallet | Address |
-| --- | --- |
-| 💎 Wallet 1 | `UQDbJtbAYjfuf9v4_SM9KP0nvJIytu83O4tgR9ON8Iqj4obC` |
-| 💰 Wallet 2 | `TSJ5Bf4aBLLFqiyY7mzZYe8wikRYdjCdED` |
-
-## 🔒 Security
-
-Keep `ADMIN_API_KEY` and database credentials private. Do not commit real secrets to the repository. Use HTTPS when exposing the API beyond a trusted local network.
+<p align="center">
+  با ❤️ ساخته شده برای کاربران ایرانی
+</p>
